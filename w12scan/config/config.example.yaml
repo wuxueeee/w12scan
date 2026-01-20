@@ -1,0 +1,69 @@
+# W12Scan 基础配置文件
+# 复制此文件为 config.yaml 并根据需要修改
+
+elasticsearch:
+  hosts:
+    - "http://localhost:9200"
+  username: null
+  password: null
+  index_prefix: "w12scan"
+  shards: 5
+  replicas: 1
+  refresh_interval: "30s"
+  max_result_window: 10000
+
+redis:
+  url: "redis://localhost:6379/0"
+  max_connections: 100
+  socket_timeout: 5
+  socket_connect_timeout: 5
+
+celery:
+  broker_url: "redis://localhost:6379/1"
+  result_backend: "redis://localhost:6379/2"
+  task_serializer: "json"
+  result_serializer: "json"
+  accept_content:
+    - "json"
+  timezone: "UTC"
+  task_time_limit: 300
+  task_soft_time_limit: 240
+  worker_concurrency: 8
+  worker_prefetch_multiplier: 4
+
+scanner:
+  default_ports: "21,22,23,25,80,110,143,443,445,993,995,1433,1521,3306,3389,5432,5900,6379,8080,8443,9200,27017"
+  full_scan_ports: "1-65535"
+  scan_rate: 10000
+  scan_timeout: 300
+  service_detect_timeout: 10
+  banner_grab_timeout: 5
+  http_timeout: 10
+  fingerprint_db_path: ""
+  enable_version_detection: true
+  max_concurrent_scans: 100
+  max_targets_per_scan: 256
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: false
+  secret_key: "CHANGE_THIS_SECRET_KEY_IN_PRODUCTION"
+  jwt_expiration_hours: 24
+  rate_limit: "100/hour"
+  max_page_size: 100
+  max_export_size: 10000
+  cors_origins:
+    - "*"
+
+geoip:
+  enabled: true
+  database_path: "/var/lib/GeoIP/GeoLite2-City.mmdb"
+  asn_database_path: "/var/lib/GeoIP/GeoLite2-ASN.mmdb"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_path: null
+  max_bytes: 10485760
+  backup_count: 5

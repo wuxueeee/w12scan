@@ -1,0 +1,51 @@
+FROM python:3.11-slim
+
+LABEL maintainer="W12Scan Team"
+LABEL description="W12Scan Scanner Worker"
+
+# Install system dependencies including scanning tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libffi-dev \
+    libssl-dev \
+    nmap \
+    curl \
+    wget \
+    libpcap-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install masscan
+RUN cd /tmp && \
+    wget https://github.com/robertdavidgraham/masscan/archive/refs/heads/master.zip -O masscan.zip && \
+    unzip masscan.zip && \
+    cd masscan-master && \
+    make && \
+    cp bin/masscan /usr/local/bin/ && \
+    cd / && rm -rf /tmp/masscan*
+
+# Create app user
+RUN useradd -m -s /bin/bash w12scan
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements first for caching
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY w12scan/ ./w12scan/
+COPY config/ ./config/
+
+# Set ownership
+RUN chown -R w12scan:w12scan /app
+
+# Note: Scanner needs root for raw socket access (masscan)
+# In production, use capabilities instead: setcap cap_net_raw+ep /usr/local/bin/masscan
+
+# Environment variables
+ENV PYTHONPATH=/app
+ENV PYTHONUNBUFFERED=1
+
+# Default command - run Celery worker
+CMD ["celery", "-A", "w12scan.scanner.distributed_scanner", "worker", "--loglevel=info", "-Q", "port_scan,service_detect,fingerprint,banner"]
